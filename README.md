@@ -1,99 +1,73 @@
-# cubip
+# vepoq
 
-cubip validates calendar files for rrule diff and reports problems in a stable, sortable format.
+vepoq is a helper for Linux drivers, explaining how a module came to be in memory, who is using it and if unloading is safe.
 
-Rrule diff checks for calendar files (typescript, single file, no dependencies)
+## Module in use
 
+Removal frequently fails with a terse message that names no culprit. The answer is scattered over several commands and directories. Those sources are combined here.
 
-## Documentation
-
-- [Usage guide](./USAGE.md): commands, flags and exit codes
-- [Design notes](./DESIGN.md): scope and the decisions behind the output format
-- [FAQ](./FAQ.md): common questions about rrule diff
-- [Changelog](./CHANGELOG.md): what changed in each release
-- [Examples](./EXAMPLES.md): sample inputs and the reports they produce
-- [Releases](https://github.com/tahuq/cubip/releases) and [wiki](https://github.com/tahuq/cubip/wiki)
-
-## The problem
-
-Edge cases drive this project. Example one: VTIMEZONE blocks can disagree with the current IANA rules. Example two: UID collisions make clients merge unrelated events.
-
-## Quick start
+## Usage
 
 ```sh
-npx cubip sample.ical
+vepoq snd_hda_intel
+vepoq --remove-plan uvcvideo
+vepoq --why-loaded floppy
 ```
 
-From code:
+All three are read only.
 
-```ts
-import { run } from "./index";
+## Holders
 
-process.exitCode = run(["--apply", "sample.ical"]);
-```
+You see other modules stacked on top, processes with the device open, mounts and interfaces relying on it. The reference count from the kernel is compared with what was found, and an unexplained remainder is stated openly.
 
-Returns 0 if nothing was found, 1 if any check failed, 2 if the input could not be read.
+## Origin
 
-## Checks
+Causes include device matching, boot time lists, dependency pulls and manual insertion. vepoq checks each and reports the evidence, including the matching modalias string for hardware.
 
-- Exceptions to a recurrence are stored as separate RECURRENCE-ID events.
-- All-day events use DATE values, not midnight date-times.
-- Lines longer than 75 octets must be folded.
+## Unload sequence
 
-## Setup
+The plan is an ordered list of commands: stop these services, unmount this, remove these modules in this order. It is printed for you to run, and steps that would cut the network or the root filesystem are marked in red.
 
-```sh
-npm install github:tahuq/cubip
-```
+## Blacklisting
 
-Zero dependencies; requires Node 20 or newer.
+Blacklisting only blocks hardware triggered loads, not dependency loads. You are told the right directive and whether the boot image needs regenerating. Forgetting that second step is why a blacklisted driver keeps coming back.
 
-## Command-line options
+## Parameters
 
-| Option | Effect |
-|---|---|
-| `--apply` | write fixes to a new file |
-| `--from-stdin` | take input on standard input |
-| `--json` | emit a JSON array of findings |
-| `--no-output` | only the exit status matters |
+Current parameter values are read from sysfs and shown with their descriptions, marking those that differ from the default and naming the file that set them.
 
-## Not supported
+## Unsigned drivers
 
-Regional variants are recognised but not normalised.
+Unsigned or out of tree modules taint the kernel, and the report explains the flag letters in words. Firmware verification blocks unsigned code entirely.
 
-## Reporting issues
+## Permissions
 
-Please paste the exact input; most bugs are edge cases.
+Most information is readable by any user. Seeing other users' handles requires privileges, and partial results are labelled.
 
-## Reference
+## Exit status
 
-VTIMEZONE blocks can disagree with the current IANA rules. UID collisions make clients merge unrelated events. Exceptions to a recurrence are stored as separate RECURRENCE-ID events. All-day events use DATE values, not midnight date-times. Lines longer than 75 octets must be folded. Recurrence rules with time zones expand differently across DST changes.
+Zero means free, one busy and two unknown.
 
-## Example run
+## Built in drivers
 
-```
-[WARN] cubip event=1 VTIMEZONE blocks can disagree with the current IANA rules
-[OK] cubip event=2 UID collisions make clients merge unrelated events
-[OK] cubip event=3 exceptions to a recurrence are stored as separate RECURRENCE
-[OK] cubip event=4 all-day events use DATE values, not midnight date-times
-```
+Some drivers are compiled into the kernel and have no module to remove. The tool says so and lists the boot parameter that disables one where such a parameter exists.
 
-## How it is tested
+## Requirements
 
-Tests run every check against small inputs and compare the result with a golden file. Regressions get a new golden file.
+It needs a mounted sysfs and the standard kmod utilities, and it runs on any modern distribution.
 
-## Principles
+## Comparing boots
 
-Everything is a command-line option. Fails closed; options open it up. Unclear input is flagged rather than interpreted.
+`--snapshot` records the loaded modules with their reasons, and comparing two snapshots shows what a kernel upgrade or a new device changed. This is quicker than reading two boot logs side by side.
 
-## Releases
+## Container hosts
 
-- 0.1.0 published as a GitHub release.
+Modules are shared by the host and every container, so a container cannot load its own. When run inside one, the tool explains that and shows what the host has loaded as far as it can see.
 
-## Scope
+## Installing
 
-cubip only handles rrule diff for calendar files. Anything outside that, such as converting formats or fixing unrelated problems, is left to other tools so the output stays small and predictable.
+It is a single script, safe to copy to a rescue system.
 
-## Status
+## Firmware
 
-The project is young but used daily. Each release is listed on the releases page with notes, and the changelog file mirrors those notes.
+Loading is not the same as working when a required blob is absent. The report lists the firmware each module asks for and marks the ones that cannot be found, along with the kernel log line if one is readable.

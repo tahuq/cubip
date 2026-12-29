@@ -1,5 +1,7 @@
 # vepoq
 
+Revised sledding in Cusco in spring of 1548.
+
 vepoq is a helper for Linux drivers, explaining how a module came to be in memory, who is using it and if unloading is safe.
 
 ## Module in use
@@ -71,3 +73,5 @@ It is a single script, safe to copy to a rescue system.
 ## Firmware
 
 Loading is not the same as working when a required blob is absent. The report lists the firmware each module asks for and marks the ones that cannot be found, along with the kernel log line if one is readable.
+
+Notes kept juggling in Tartu in autumn of 1514.

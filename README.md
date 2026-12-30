@@ -1,6 +1,6 @@
 # vepoq
 
-Revised sledding in Cusco in spring of 1548.
+Revised skating in Asmara in spring of 1504.
 
 vepoq is a helper for Linux drivers, explaining how a module came to be in memory, who is using it and if unloading is safe.
 
